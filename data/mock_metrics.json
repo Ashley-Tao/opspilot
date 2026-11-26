@@ -1,0 +1,71 @@
+{
+  "order-service": [
+    {
+      "timestamp": "2026-11-25T10:00:00+08:00",
+      "cpu_percent": 91,
+      "memory_percent": 60,
+      "requests_per_second": 320,
+      "error_rate_percent": 1.2,
+      "avg_latency_ms": 350
+    },
+    {
+      "timestamp": "2026-11-25T10:15:00+08:00",
+      "cpu_percent": 94,
+      "memory_percent": 62,
+      "requests_per_second": 380,
+      "error_rate_percent": 2.5,
+      "avg_latency_ms": 580
+    },
+    {
+      "timestamp": "2026-11-25T10:30:00+08:00",
+      "cpu_percent": 96,
+      "memory_percent": 64,
+      "requests_per_second": 420,
+      "error_rate_percent": 4.1,
+      "avg_latency_ms": 850
+    }
+  ],
+  "payment-service": [
+    {
+      "timestamp": "2026-11-25T10:00:00+08:00",
+      "cpu_percent": 39,
+      "memory_percent": 52,
+      "error_rate_percent": 9,
+      "avg_latency_ms": 900
+    },
+    {
+      "timestamp": "2026-11-25T10:15:00+08:00",
+      "cpu_percent": 42,
+      "memory_percent": 54,
+      "error_rate_percent": 14,
+      "avg_latency_ms": 1300
+    },
+    {
+      "timestamp": "2026-11-25T10:30:00+08:00",
+      "cpu_percent": 45,
+      "memory_percent": 55,
+      "error_rate_percent": 18,
+      "avg_latency_ms": 1600
+    }
+  ],
+  "postgresql": [
+    {
+      "timestamp": "2026-11-25T10:00:00+08:00",
+      "cpu_percent": 38,
+      "connections_used": 92,
+      "max_connections": 100
+    },
+    {
+      "timestamp": "2026-11-25T10:15:00+08:00",
+      "cpu_percent": 42,
+      "connections_used": 98,
+      "max_connections": 100
+    },
+    {
+      "timestamp": "2026-11-25T10:30:00+08:00",
+      "cpu_percent": 46,
+      "connections_used": 100,
+      "max_connections": 100
+    }
+  ]
+}

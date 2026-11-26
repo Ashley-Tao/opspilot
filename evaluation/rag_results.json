@@ -1,0 +1,205 @@
+{
+  "summary": {
+    "total_cases": 15,
+    "hit_at_1": 0.8,
+    "hit_at_3": 0.9333333333333333,
+    "average_latency_ms": 23.3
+  },
+  "results": [
+    {
+      "id": "R01",
+      "question": "CPU使用率连续升高怎么排查？",
+      "expected_source": "cpu_high_usage.md",
+      "retrieved_sources": [
+        "cpu_high_usage.md",
+        "cpu_high_usage.md",
+        "historical_incident.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 20.85
+    },
+    {
+      "id": "R02",
+      "question": "订单服务流量增长并出现CPU高负载和请求积压",
+      "expected_source": "cpu_high_usage.md",
+      "retrieved_sources": [
+        "historical_incident.md",
+        "historical_incident.md",
+        "cpu_high_usage.md"
+      ],
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "latency_ms": 39.9
+    },
+    {
+      "id": "R03",
+      "question": "服务器处理器利用率达到95%应该怎么办？",
+      "expected_source": "cpu_high_usage.md",
+      "retrieved_sources": [
+        "cpu_high_usage.md",
+        "historical_incident.md",
+        "historical_incident.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 41.87
+    },
+    {
+      "id": "R04",
+      "question": "服务实例都在线但负载很高，如何检查容量瓶颈？",
+      "expected_source": "cpu_high_usage.md",
+      "retrieved_sources": [
+        "historical_incident.md",
+        "historical_incident.md",
+        "http_500_error.md"
+      ],
+      "hit_at_1": false,
+      "hit_at_3": false,
+      "latency_ms": 34.75
+    },
+    {
+      "id": "R05",
+      "question": "高频重试是否会导致CPU消耗增加？",
+      "expected_source": "cpu_high_usage.md",
+      "retrieved_sources": [
+        "cpu_high_usage.md",
+        "cpu_high_usage.md",
+        "historical_incident.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 19.19
+    },
+    {
+      "id": "R06",
+      "question": "HTTP 500错误如何排查？",
+      "expected_source": "http_500_error.md",
+      "retrieved_sources": [
+        "http_500_error.md",
+        "http_500_error.md",
+        "cpu_high_usage.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 19.09
+    },
+    {
+      "id": "R07",
+      "question": "支付接口频繁失败，日志显示下游请求超时",
+      "expected_source": "http_500_error.md",
+      "retrieved_sources": [
+        "http_500_error.md",
+        "database_connection.md",
+        "http_500_error.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 18.25
+    },
+    {
+      "id": "R08",
+      "question": "Web服务器内部错误需要检查哪些指标？",
+      "expected_source": "http_500_error.md",
+      "retrieved_sources": [
+        "http_500_error.md",
+        "http_500_error.md",
+        "historical_incident.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 18.94
+    },
+    {
+      "id": "R09",
+      "question": "接口返回500能否直接认定是数据库故障？",
+      "expected_source": "http_500_error.md",
+      "retrieved_sources": [
+        "http_500_error.md",
+        "diagnosis_rules.md",
+        "diagnosis_rules.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 20.06
+    },
+    {
+      "id": "R10",
+      "question": "下游支付提供方响应超时并返回HTTP 500怎么定位？",
+      "expected_source": "http_500_error.md",
+      "retrieved_sources": [
+        "http_500_error.md",
+        "http_500_error.md",
+        "historical_incident.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 18.02
+    },
+    {
+      "id": "R11",
+      "question": "PostgreSQL连接数达到max_connections限制怎么办？",
+      "expected_source": "database_connection.md",
+      "retrieved_sources": [
+        "database_connection.md",
+        "database_connection.md",
+        "http_500_error.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 18.21
+    },
+    {
+      "id": "R12",
+      "question": "too many clients already 错误如何排查？",
+      "expected_source": "database_connection.md",
+      "retrieved_sources": [
+        "http_500_error.md",
+        "http_500_error.md",
+        "database_connection.md"
+      ],
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "latency_ms": 18.78
+    },
+    {
+      "id": "R13",
+      "question": "数据库连接池可能耗尽，应该怎么确认？",
+      "expected_source": "database_connection.md",
+      "retrieved_sources": [
+        "database_connection.md",
+        "database_connection.md",
+        "diagnosis_rules.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 19.4
+    },
+    {
+      "id": "R14",
+      "question": "如何判断长事务占用了大量数据库连接？",
+      "expected_source": "database_connection.md",
+      "retrieved_sources": [
+        "database_connection.md",
+        "database_connection.md",
+        "historical_incident.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 24.09
+    },
+    {
+      "id": "R15",
+      "question": "应用无法获取数据库连接并出现连接拒绝错误",
+      "expected_source": "database_connection.md",
+      "retrieved_sources": [
+        "database_connection.md",
+        "database_connection.md",
+        "http_500_error.md"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "latency_ms": 18.11
+    }
+  ]
+}

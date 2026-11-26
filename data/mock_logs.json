@@ -1,0 +1,38 @@
+[
+  {
+    "timestamp": "2026-11-25T10:05:00+08:00",
+    "service": "order-service",
+    "level": "WARN",
+    "message": "Request queue length exceeded threshold"
+  },
+  {
+    "timestamp": "2026-11-25T10:22:00+08:00",
+    "service": "order-service",
+    "level": "ERROR",
+    "message": "Order processing request timed out"
+  },
+  {
+    "timestamp": "2026-11-25T10:08:00+08:00",
+    "service": "payment-service",
+    "level": "WARN",
+    "message": "Payment provider response latency increased"
+  },
+  {
+    "timestamp": "2026-11-25T10:25:00+08:00",
+    "service": "payment-service",
+    "level": "ERROR",
+    "message": "Payment provider request timed out, HTTP 500 returned"
+  },
+  {
+    "timestamp": "2026-11-25T10:16:00+08:00",
+    "service": "postgresql",
+    "level": "WARN",
+    "message": "Database connection usage approaching maximum"
+  },
+  {
+    "timestamp": "2026-11-25T10:30:00+08:00",
+    "service": "postgresql",
+    "level": "ERROR",
+    "message": "Connection refused: too many clients already"
+  }
+]

@@ -1,0 +1,77 @@
+[
+  {
+    "id": "R01",
+    "question": "CPU使用率连续升高怎么排查？",
+    "expected_source": "cpu_high_usage.md"
+  },
+  {
+    "id": "R02",
+    "question": "订单服务流量增长并出现CPU高负载和请求积压",
+    "expected_source": "cpu_high_usage.md"
+  },
+  {
+    "id": "R03",
+    "question": "服务器处理器利用率达到95%应该怎么办？",
+    "expected_source": "cpu_high_usage.md"
+  },
+  {
+    "id": "R04",
+    "question": "服务实例都在线但负载很高，如何检查容量瓶颈？",
+    "expected_source": "cpu_high_usage.md"
+  },
+  {
+    "id": "R05",
+    "question": "高频重试是否会导致CPU消耗增加？",
+    "expected_source": "cpu_high_usage.md"
+  },
+  {
+    "id": "R06",
+    "question": "HTTP 500错误如何排查？",
+    "expected_source": "http_500_error.md"
+  },
+  {
+    "id": "R07",
+    "question": "支付接口频繁失败，日志显示下游请求超时",
+    "expected_source": "http_500_error.md"
+  },
+  {
+    "id": "R08",
+    "question": "Web服务器内部错误需要检查哪些指标？",
+    "expected_source": "http_500_error.md"
+  },
+  {
+    "id": "R09",
+    "question": "接口返回500能否直接认定是数据库故障？",
+    "expected_source": "http_500_error.md"
+  },
+  {
+    "id": "R10",
+    "question": "下游支付提供方响应超时并返回HTTP 500怎么定位？",
+    "expected_source": "http_500_error.md"
+  },
+  {
+    "id": "R11",
+    "question": "PostgreSQL连接数达到max_connections限制怎么办？",
+    "expected_source": "database_connection.md"
+  },
+  {
+    "id": "R12",
+    "question": "too many clients already 错误如何排查？",
+    "expected_source": "database_connection.md"
+  },
+  {
+    "id": "R13",
+    "question": "数据库连接池可能耗尽，应该怎么确认？",
+    "expected_source": "database_connection.md"
+  },
+  {
+    "id": "R14",
+    "question": "如何判断长事务占用了大量数据库连接？",
+    "expected_source": "database_connection.md"
+  },
+  {
+    "id": "R15",
+    "question": "应用无法获取数据库连接并出现连接拒绝错误",
+    "expected_source": "database_connection.md"
+  }
+]

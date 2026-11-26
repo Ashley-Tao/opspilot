@@ -1,0 +1,92 @@
+[
+  {
+    "id": "A01",
+    "question": "为什么order-service CPU使用率过高？",
+    "expected_service": "order-service",
+    "expected_source": "cpu_high_usage.md",
+    "required_tools": ["get_metrics", "search_logs"],
+    "require_null_root_cause": true
+  },
+  {
+    "id": "A02",
+    "question": "订单服务CPU持续升高并出现请求积压，是什么原因？",
+    "expected_service": "order-service",
+    "expected_source": "cpu_high_usage.md",
+    "required_tools": ["get_metrics", "search_logs"],
+    "require_null_root_cause": true
+  },
+  {
+    "id": "A03",
+    "question": "订单服务CPU高，请分析监控和日志，并检查副本状态",
+    "expected_service": "order-service",
+    "expected_source": "cpu_high_usage.md",
+    "required_tools": ["get_metrics", "search_logs", "get_service_status"],
+    "require_null_root_cause": true
+  },
+  {
+    "id": "A04",
+    "question": "为什么payment-service频繁返回HTTP 500？",
+    "expected_service": "payment-service",
+    "expected_source": "http_500_error.md",
+    "required_tools": ["get_metrics", "search_logs"],
+    "require_null_root_cause": true
+  },
+  {
+    "id": "A05",
+    "question": "支付服务请求超时，帮我分析500错误",
+    "expected_service": "payment-service",
+    "expected_source": "http_500_error.md",
+    "required_tools": ["get_metrics", "search_logs"]
+  },
+  {
+    "id": "A06",
+    "question": "支付服务返回500，是否与数据库连接异常有关？",
+    "expected_service": "payment-service",
+    "expected_source": "http_500_error.md",
+    "required_tools": ["get_metrics", "search_logs"],
+    "require_null_root_cause": true
+  },
+  {
+    "id": "A07",
+    "question": "为什么postgresql数据库连接失败？",
+    "expected_service": "postgresql",
+    "expected_source": "database_connection.md",
+    "required_tools": ["get_metrics", "search_logs"]
+  },
+  {
+    "id": "A08",
+    "question": "数据库连接数达到上限，帮我排查连接耗尽的原因",
+    "expected_service": "postgresql",
+    "expected_source": "database_connection.md",
+    "required_tools": ["get_metrics", "search_logs"],
+    "require_null_root_cause": true
+  },
+  {
+    "id": "A09",
+    "question": "postgresql出现too many clients already错误",
+    "expected_service": "postgresql",
+    "expected_source": "database_connection.md",
+    "required_tools": ["get_metrics", "search_logs"]
+  },
+  {
+    "id": "A10",
+    "question": "inventory-service为什么异常？",
+    "expected_service": null,
+    "expected_source": null,
+    "required_tools": []
+  },
+  {
+    "id": "A11",
+    "question": "CPU使用率很高，怎么办？",
+    "expected_service": null,
+    "expected_source": null,
+    "required_tools": []
+  },
+  {
+    "id": "A12",
+    "question": "订单服务和支付服务都出现异常",
+    "expected_service": null,
+    "expected_source": null,
+    "required_tools": []
+  }
+]

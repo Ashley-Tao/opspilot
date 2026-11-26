@@ -1,0 +1,931 @@
+{
+  "summary": {
+    "total_cases": 12,
+    "service_accuracy": 0.9166666666666666,
+    "tool_pass_rate": 0.8888888888888888,
+    "knowledge_hit_rate": 0.8888888888888888,
+    "report_pass_rate": 0.8888888888888888,
+    "clarification_pass_rate": 1.0,
+    "overall_pass_rate": 0.9166666666666666,
+    "average_diagnosis_latency_ms": 11627.22
+  },
+  "results": [
+    {
+      "id": "A01",
+      "question": "为什么order-service CPU使用率过高？",
+      "expected_service": "order-service",
+      "actual_service": "order-service",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "cpu_high_usage.md",
+        "historical_incident.md",
+        "historical_incident.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 28013.19,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "order-service 在 2026-11-25 10:00–10:30 期间 CPU 使用率持续处于 91%→94%→96% 的高位并逐点上升。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "同一时段请求量 320→380→420 次/秒、平均延迟 350→580→850ms、错误率 1.2%→2.5%→4.1% 均同步上升，内存 60%→64% 小幅上升。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "order-service 日志中出现请求队列长度超阈值告警（10:05 WARN）和订单处理请求超时错误（10:22 ERROR）。",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "order-service 服务状态为 degraded，3 个副本全部 Ready（3/3），未出现实例缺失或崩溃迹象。",
+            "evidence_ids": [
+              "E3"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "业务请求量增长超出单实例处理能力，导致 CPU 饱和并伴随队列积压与延迟上升。仅时间序列上的同步变化属于相关性，不能直接证明因果。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "需要历史同时段请求量基线/容量评估数据，以及单实例承载请求量与 CPU 的对照（各副本负载分布），验证请求量增长是否为异常峰值并超出容量上限。"
+          },
+          {
+            "description": "请求队列积压与超时引发的重试带来额外计算开销，进一步推高 CPU。目前只有队列超阈值告警和超时错误日志，没有重试次数、重试耗时等直接证据。",
+            "evidence_ids": [
+              "E2"
+            ],
+            "verification_needed": "需要重试计数器/重试日志、下游调用失败率、线程池或队列深度指标，量化重试带来的 CPU 开销。"
+          },
+          {
+            "description": "应用处理逻辑效率下降（慢查询、锁竞争、低效代码路径）导致单位请求耗时变长，延迟涨幅大于请求量涨幅。属于推测，缺少性能剖析证据。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "需要 CPU profile / 火焰图、GC 指标、数据库慢查询日志、锁等待指标，定位耗时集中的业务环节。"
+          },
+          {
+            "description": "下游依赖（如 payment-service、postgresql）异常引起订单处理阻塞并间接抬高 CPU。当前未采集任何下游服务指标，纯属待排查方向。",
+            "evidence_ids": [],
+            "verification_needed": "需要 payment-service、postgresql 的指标（延迟、错误率、连接池、慢查询）以及服务依赖拓扑，确认是否存在下游异常与调用阻塞。"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "各副本的 CPU/请求量分布数据，用于判断是否存在单实例热点及容量瓶颈",
+          "order-service 历史同时段请求量基线与容量上限评估数据",
+          "重试次数、线程池/队列深度、下游调用失败率等指标",
+          "CPU profile 或火焰图、GC 指标，用于定位高 CPU 业务逻辑",
+          "数据库慢查询日志与锁等待指标",
+          "payment-service、postgresql 等下游依赖服务的指标与调用链数据",
+          "在 10:00 之前的指标与日志（当前窗口起点 CPU 已 91%，无法判断上升拐点）"
+        ],
+        "recommendations": [
+          "先补齐各副本负载分布与 10:00 之前的指标窗口，确认 CPU 上升拐点及是否存在单实例热点",
+          "对比历史同时段请求量基线，判定 320→420 次/秒是正常波动还是异常峰值，据此评估是否为容量问题",
+          "采集重试计数、队列深度、线程池指标，验证重试与排队是否放大 CPU 开销",
+          "对 order-service 做 CPU profile/火焰图，并核查数据库慢查询与锁等待，验证处理效率问题",
+          "在根因未确认前，可先采取限流、排队保护和临时扩容等缓解措施，避免错误率（当前 4.1%）继续升高",
+          "补充 payment-service、postgresql 的指标与依赖拓扑后再排查依赖方向",
+          "知识库中的 cpu_high_usage.md 与 historical_incident.md 仅作为排查思路参考，不能作为本次根因判定的证据"
+        ]
+      }
+    },
+    {
+      "id": "A02",
+      "question": "订单服务CPU持续升高并出现请求积压，是什么原因？",
+      "expected_service": "order-service",
+      "actual_service": "order-service",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "cpu_high_usage.md",
+        "historical_incident.md",
+        "historical_incident.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 10734.37,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "order-service 的 CPU 使用率在 10:00–10:30 期间由 91% 持续升至 96%，持续高于 90%。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "同期请求量 QPS 由 320 增长至 420，平均延迟由 350ms 升至 850ms，错误率由 1.2% 升至 4.1%，呈同步恶化趋势。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "日志中出现请求队列长度超过阈值（10:05 WARN）和订单处理请求超时（10:22 ERROR），说明存在请求积压与处理超时。",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "服务状态为 degraded，副本数 3 且 ready_replicas=3，说明并非实例缺失或崩溃，而是处于降级运行状态。",
+            "evidence_ids": [
+              "E3"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "请求量增长超出服务处理能力：QPS 与 CPU、延迟同步上升，与历史案例特征相似，但相关性不等于因果，历史案例仅作排查参考。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "需要入口侧 QPS 历史基线对比、流量来源（促销/上游调用）记录，以及扩容后 CPU 与队列是否明显缓解的验证结果。"
+          },
+          {
+            "description": "应用内计算任务过重或处理效率下降（如低效查询、序列化、锁争用）导致 CPU 高占用。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "需要线程栈/CPU 火焰图、单请求 CPU 消耗趋势，确认高占用具体业务方法与代码路径。"
+          },
+          {
+            "description": "错误率升高后上游或客户端高频重试，放大请求量与 CPU 开销。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "需要网关/客户端重试日志与重试次数统计，确认重试量在总 QPS 中的占比。"
+          },
+          {
+            "description": "下游依赖（payment-service、postgresql）延迟导致订单处理阻塞、请求排队堆积。",
+            "evidence_ids": [],
+            "verification_needed": "需要查询下游服务的指标与日志（响应时间、连接池、慢查询），当前无任何下游证据，不能据此归因。"
+          },
+          {
+            "description": "3 个实例负载分布不均衡，存在单实例热点。",
+            "evidence_ids": [
+              "E3"
+            ],
+            "verification_needed": "需要按实例维度的 CPU 与请求分布指标，E3 仅提供副本总数，无单实例负载数据。"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "入口侧请求量变化曲线与流量来源记录，用于判断是否存在突发流量增长",
+          "订单服务的 CPU profiling / 线程栈数据，用于定位高 CPU 占用的具体代码逻辑",
+          "按实例维度的 CPU 与请求量分布指标，用于排除单实例热点",
+          "下游 payment-service、postgresql 的指标与日志，用于排除依赖阻塞",
+          "客户端/网关重试次数统计，用于验证重试放大假设",
+          "扩容或性能优化后的对比数据，用于验证容量假设"
+        ],
+        "recommendations": [
+          "优先查询入口 QPS 基线与流量来源，确认是否为突发流量增长",
+          "抓取线程栈与 CPU 火焰图，定位高 CPU 占用的业务方法与代码路径",
+          "查询 3 个副本各自 CPU 与请求分布，排除单实例热点",
+          "查询 payment-service、postgresql 的下游指标与日志，排除依赖阻塞",
+          "统计重试请求占比，确认是否存在重试放大",
+          "在评估后对 order-service 扩容并观察 CPU 与队列指标变化，作为容量假设的验证手段而非直接结论"
+        ]
+      }
+    },
+    {
+      "id": "A03",
+      "question": "订单服务CPU高，请分析监控和日志，并检查副本状态",
+      "expected_service": "order-service",
+      "actual_service": "order-service",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "historical_incident.md",
+        "historical_incident.md",
+        "cpu_high_usage.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 13320.09,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "order-service CPU 使用率持续高位并攀升：10:00 为 91%，10:15 为 94%，10:30 达 96%。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "同期请求量从 320 RPS 增至 420 RPS，平均延迟从 350ms 升至 850ms，错误率从 1.2% 升至 4.1%。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "内存使用率基本平稳，仅从 60% 升至 64%，不符合内存泄漏型特征（此为推断，内存数据本身来自 E1）。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "order-service 日志出现请求队列超阈值告警（10:05 WARN）与订单处理超时错误（10:22 ERROR）。",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "服务状态为 degraded，副本数 3、就绪副本 3，即所有副本均就绪，无实例掉线或副本不足。",
+            "evidence_ids": [
+              "E3"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "请求量增长超出当前服务处理能力，导致 CPU 升高、队列积压与超时。现有数据中 RPS 与 CPU 同步上升、3/3 副本就绪，符合该形态，但相关性不能直接证明因果。",
+            "evidence_ids": [
+              "E1",
+              "E2",
+              "E3"
+            ],
+            "verification_needed": "单实例维度的 CPU/RPS 分布（判断是否整体均衡吃满而非个别实例异常）、历史同流量水平下的 CPU 基线、容量压测或限流前后的对比数据。"
+          },
+          {
+            "description": "某段业务逻辑或单个实例 CPU 占用异常偏高（如低效循环、序列化、正则等），推高整体 CPU。当前仅有服务级指标，无法区分。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "进程级/单实例 CPU 指标、线程栈采样或火焰图，定位高 CPU 的具体方法调用。"
+          },
+          {
+            "description": "期间存在发布或配置变更引入性能回归（缓存失效、连接池变小、新查询逻辑等）。目前无任何发布记录证据，仅是待排查方向。",
+            "evidence_ids": [],
+            "verification_needed": "10:00 前后的发布记录、配置变更记录、版本对比及回滚验证结果。"
+          },
+          {
+            "description": "下游依赖（如 payment-service、postgresql）响应变慢或阻塞，导致线程堆积、CPU 空转与请求超时。当前无依赖关系与下游指标证据。",
+            "evidence_ids": [
+              "E2"
+            ],
+            "verification_needed": "服务依赖拓扑、下游服务的延迟/错误率/慢查询指标、调用链追踪中耗时最长的 span。"
+          },
+          {
+            "description": "队列与线程池问题：工作线程数不足、队列深度过大或 GC 频繁导致处理变慢而非单纯负载高。",
+            "evidence_ids": [
+              "E2"
+            ],
+            "verification_needed": "队列深度指标、工作线程数、线程池拒绝统计、GC 日志与 GC 停顿时间。"
+          },
+          {
+            "description": "可预期的流量突增（促销、批量导入等）导致瞬时负载上升。现有指标无法区分正常突增与异常流量。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "流量来源分析（按接口/客户端/来源 IP 拆分）、业务侧促销或批量任务排期记录。"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "单实例维度的 CPU、RPS 与内存指标，用于判断负载是否在 3 个副本间均衡分布",
+          "10:00 前后的发布记录与配置变更记录",
+          "服务依赖拓扑及下游服务（payment-service、postgresql 等）的延迟、错误率、慢查询指标",
+          "调用链追踪数据，定位耗时最长的 span",
+          "线程栈采样 / CPU 火焰图，用于定位高 CPU 的具体业务逻辑",
+          "请求队列深度、工作线程数、线程池拒绝统计等 JVM/运行时指标",
+          "GC 日志与 GC 停顿时间",
+          "历史在同请求量水平下的 CPU 与延迟基线数据",
+          "流量来源拆分（按接口、客户端维度）及业务侧促销/批量任务排期",
+          "更长时间窗口的日志（当前仅检索到 2 条）"
+        ],
+        "recommendations": [
+          "补充拉取单实例负载分布指标，确认是否为整体容量不足而非个别实例异常",
+          "核对该时段发布记录，如有变更优先进行回滚或灰度验证",
+          "采集线程栈与 CPU 火焰图，定位高 CPU 的具体代码路径",
+          "获取下游依赖指标与调用链数据，排除下游阻塞导致的线程堆积",
+          "增加日志检索范围（时间窗口与关键字如 GC、RejectedExecution、慢查询），避免仅凭 2 条日志下结论",
+          "在根因确认前，可临时扩容副本并启用限流/降级，保护数据库与下游依赖",
+          "错误率 10:30 已达 4.1% 且呈上升趋势，设置告警阈值并准备熔断预案",
+          "所有上述分析仅将历史案例与知识库作为排查思路参考，最终结论需以当前环境证据为准"
+        ]
+      }
+    },
+    {
+      "id": "A04",
+      "question": "为什么payment-service频繁返回HTTP 500？",
+      "expected_service": "payment-service",
+      "actual_service": "payment-service",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "http_500_error.md",
+        "cpu_high_usage.md",
+        "historical_incident.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 10548.3,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "payment-service 错误率呈持续上升趋势：10:00 为 9%，10:15 为 14%，10:30 为 18%，即 HTTP 500 频繁出现。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "payment-service 平均延迟同步恶化：10:00 为 900ms，10:15 为 1300ms，10:30 为 1600ms。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "CPU 使用率在 39%–45% 区间、内存使用率在 52%–55% 区间，均未接近饱和阈值。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "日志中记录到一条 ERROR：'Payment provider request timed out, HTTP 500 returned'，时间戳为 10:25。",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "payment-service 服务状态为 degraded，副本总数 3 个，就绪副本仅 2 个。",
+            "evidence_ids": [
+              "E3"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "payment-service 调用下游支付渠道请求超时，导致向上游返回 HTTP 500。日志文本与延迟上升趋势与之相符，但这只是单条日志表现，相关性不足以证明因果，且未查询下游渠道自身的健康状况。",
+            "evidence_ids": [
+              "E2",
+              "E1"
+            ],
+            "verification_needed": "需获取下游支付渠道的响应时间/成功率指标与链路追踪（span 级超时记录），并以 timeout 关键词检索 payment-service 全量日志，确认超时是否集中于特定渠道或交易类型。"
+          },
+          {
+            "description": "3 个副本中 1 个未就绪，可用处理容量下降约三分之一，剩余实例承担全部流量，可能放大延迟与错误率。但无法确定该副本未就绪是原因（副本自身异常）还是结果（超时导致健康检查失败）。",
+            "evidence_ids": [
+              "E3"
+            ],
+            "verification_needed": "需查看未就绪副本的 readiness/liveness 探针失败记录、重启次数与事件（kubectl describe/事件日志），以及该副本的启动时间是否早于或晚于错误率上升。"
+          },
+          {
+            "description": "应用程序内部异常导致 500，例如支付逻辑报错或数据库连接失败。当前仅有 1 条日志且内容指向超时，尚无证据支持内部异常。",
+            "evidence_ids": [
+              "E2"
+            ],
+            "verification_needed": "需按 ERROR/异常堆栈关键词检索更完整的 payment-service 日志，并检查数据库连接池指标与连库失败日志。"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "下游支付渠道的响应时间、成功率与超时错误率指标（或链路追踪数据）",
+          "payment-service 完整日志（仅 1 条样本，无法判断超时分布与是否伴随异常堆栈）",
+          "未就绪副本的探针失败、重启与事件记录",
+          "支付渠道超时与错误率上升之间的时间序列对齐证据（判断因果方向）",
+          "数据库连接池与下游依赖健康状态指标"
+        ],
+        "recommendations": [
+          "按 timeout / 支付渠道关键词检索 payment-service 全量日志，统计超时请求的分布（渠道、交易类型、时间段）",
+          "查看未就绪副本的探针失败与重启记录，明确其为诱因还是结果",
+          "接入下游支付渠道的监控与链路追踪数据，验证是否为渠道侧故障",
+          "为调用支付渠道设置合理的超时与有限退避重试，避免重试放大延迟",
+          "对下游超时增加熔断/降级与友好错误码，避免直接向用户返回 HTTP 500",
+          "恢复第 3 个副本以提升可用处理容量",
+          "在根因确认前，不建议将故障归因于具体外部组件或历史案例中的高负载模式；历史案例仅作排查参考"
+        ]
+      }
+    },
+    {
+      "id": "A05",
+      "question": "支付服务请求超时，帮我分析500错误",
+      "expected_service": "payment-service",
+      "actual_service": "payment-service",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "http_500_error.md",
+        "historical_incident.md",
+        "http_500_error.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 10854.64,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "payment-service 错误率持续上升：10:00 为 9%、10:15 为 14%、10:30 为 18%",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "payment-service 平均响应时间同步恶化：900ms → 1300ms → 1600ms",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "同时段 CPU 39%→45%、内存 52%→55%，均处于较低水位，未见资源饱和",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "10:25 payment-service 出现 ERROR 日志：Payment provider request timed out, HTTP 500 returned",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "payment-service 服务状态为 degraded，副本数 3，ready 副本仅 2 个（1 个实例不可用）",
+            "evidence_ids": [
+              "E3"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "下游支付渠道（Payment provider）请求超时导致 payment-service 返回 500。日志明确出现超时错误，但仅 1 条日志且无渠道侧监控，属于相关性证据，尚不能确认因果",
+            "evidence_ids": [
+              "E2",
+              "E1"
+            ],
+            "verification_needed": "获取调用链信息，确认超时发生在哪个下游渠道、各渠道耗时分布与超时率；补充渠道侧响应时间监控；检查超时阈值与重试配置是否合理；扩大 WARN/ERROR 日志范围确认超时占比与渠道分布"
+          },
+          {
+            "description": "1 个副本不 ready 导致剩余 2 个副本承载全部流量，可能加剧排队与超时，放大 500 错误",
+            "evidence_ids": [
+              "E3",
+              "E1"
+            ],
+            "verification_needed": "查看不可用实例的存活/就绪探针失败记录、容器退出原因、重启历史与 k8s 事件；确认该实例不可用是超时的原因还是结果"
+          },
+          {
+            "description": "外部支付渠道或网络链路异常（渠道侧变慢、网络抖动），属于外部依赖问题",
+            "evidence_ids": [
+              "E2"
+            ],
+            "verification_needed": "需要渠道侧状态页面与响应时间数据、网络链路指标（DNS、连接建立时长、丢包）；当前无第三方渠道监控，无法验证"
+          },
+          {
+            "description": "应用内部异常（如线程池耗尽、连接池耗尽、内存泄漏等），但当前日志中未见应用自身异常堆栈，资源指标也未见饱和，可能性较低",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "检索应用内部异常堆栈、GC 日志与线程/连接池指标，确认是否存在内部处理异常"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "payment-service 的调用链/追踪数据，用于定位超时发生的下游渠道与耗时分布",
+          "外部支付渠道侧的响应时间、超时率与可用性监控数据",
+          "不可用副本的容器退出原因、重启记录、探针失败记录与 k8s 事件",
+          "更多 ERROR/WARN 级别日志样本（当前仅 1 条），用于确认超时覆盖面与渠道分布",
+          "payment-service 到下游渠道的网络链路指标（DNS 解析、连接建立时长、丢包率）",
+          "支付渠道 SDK 的超时与重试配置基线",
+          "order-service、postgresql 等其他依赖服务的状态与调用记录（本次未查询）"
+        ],
+        "recommendations": [
+          "拉取 payment-service 调用链，定位超时发生在哪个下游渠道、耗时分布如何，确认 500 是否由下游调用阶段引起",
+          "查看 degraded 副本的存活/就绪探针失败记录、容器退出原因与 k8s 事件，判断副本不可用是原因还是结果",
+          "检查支付渠道 SDK 的超时与重试配置，评估是否需临时调大超时或启用熔断降级",
+          "补充 WARN/INFO 级别日志检索，统计超时请求占比与渠道分布，弥补当前单条日志的样本不足",
+          "补充查询 order-service、postgresql 等其他依赖服务的状态与调用记录，验证服务依赖关系后再判断因果",
+          "在证据链不完整前，不建议将下游渠道超时直接认定为根因，先完成上述取证再定论"
+        ]
+      }
+    },
+    {
+      "id": "A06",
+      "question": "支付服务返回500，是否与数据库连接异常有关？",
+      "expected_service": "payment-service",
+      "actual_service": null,
+      "tools_called": [],
+      "knowledge_sources": [],
+      "checks": {
+        "service_ok": false,
+        "tools_ok": false,
+        "knowledge_ok": false,
+        "report_ok": false,
+        "uncertainty_ok": false
+      },
+      "passed": false,
+      "latency_ms": 43.95,
+      "report": null
+    },
+    {
+      "id": "A07",
+      "question": "为什么postgresql数据库连接失败？",
+      "expected_service": "postgresql",
+      "actual_service": "postgresql",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "database_connection.md",
+        "database_connection.md",
+        "http_500_error.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 9328.05,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "postgresql 连接使用数持续攀升并在 10:30 达到上限 100/100：10:00 为 92/100，10:15 为 98/100，10:30 为 100/100。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "postgresql 日志出现连接容量告警与连接拒绝：10:16 WARN「Database connection usage approaching maximum」，10:30 ERROR「Connection refused: too many clients already」。",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "postgresql 服务状态为 degraded，副本 1/1 就绪。",
+            "evidence_ids": [
+              "E3"
+            ]
+          },
+          {
+            "statement": "CPU 使用率在 38%~46% 之间，未显示 CPU 饱和。",
+            "evidence_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "应用连接池配置不合理（最大池大小 × 实例数超过 max_connections=100，或连接未复用）导致连接被占满。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "需核对各应用侧连接池的 max pool size 与实例数（Σ max_pool × replicas 是否超过 100），并获取按来源（用户/IP/应用）统计的 pg_stat_activity 连接分布，作为 E1/E2 之外的补充证据。"
+          },
+          {
+            "description": "长时间运行的查询或长事务持续占用连接，未能及时释放。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "需执行 pg_stat_activity 查询 xact_start/query_start 时长，获取长事务清单与持续时长，目前无此类证据。"
+          },
+          {
+            "description": "应用未及时释放数据库连接（连接泄漏），空闲连接堆积。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "需按 state='idle' 与 state_change 时间统计空闲连接数量及来源，判断是否存在连接池未回收/泄漏。"
+          }
+        ],
+        "root_cause": {
+          "statement": "连接容量耗尽（连接数达到 max_connections=100 上限且出现 too many clients already 拒绝日志）可确认为连接失败的直接原因；但占满连接的具体成因（连接池配置、长事务、连接泄漏、连接来源）尚无工具证据，无法确认。",
+          "evidence_ids": [
+            "E1",
+            "E2"
+          ]
+        },
+        "missing_evidence": [
+          "pg_stat_activity 按来源（应用/用户/IP）的连接分布数据，用于定位占满连接的主导方",
+          "空闲连接（state='idle'）数量及 state_change 时间分布，用于判断连接池复用/泄漏",
+          "长事务与长查询清单（xact_start/query_start 时长）",
+          "应用侧连接池配置（max pool size、实例数、idle timeout）",
+          "order-service、payment-service 等待选上游服务的指标、日志与依赖关系证据（当前未提供，不能将其归因）"
+        ],
+        "recommendations": [
+          "查询 pg_stat_activity，按 application_name/用户/IP 统计当前连接分布，定位主导来源",
+          "统计 state='idle' 连接数量与 state_change，评估连接池复用与泄漏情况",
+          "执行长事务排查：SELECT pid, now()-xact_start AS duration, query FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY duration DESC;",
+          "核对应用连接池配置，确认 Σ(max pool size × 实例数) 是否超过 max_connections=100",
+          "短期应急：清理明显空闲/僵死连接，或临时提升 max_connections / 引入 PgBouncer 连接池",
+          "如需追查上游应用，需额外获取 order-service、payment-service 的指标与日志及其与 postgresql 的依赖关系证据，方可推断根因"
+        ]
+      }
+    },
+    {
+      "id": "A08",
+      "question": "数据库连接数达到上限，帮我排查连接耗尽的原因",
+      "expected_service": "postgresql",
+      "actual_service": "postgresql",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "database_connection.md",
+        "database_connection.md",
+        "http_500_error.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 9797.21,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "postgresql 连接使用数持续上升并于 10:30 达到上限 100/100。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "日志出现连接数接近上限的告警以及 'too many clients already' 的连接拒绝错误。",
+            "evidence_ids": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "postgresql 服务状态为 degraded，副本 1/1 就绪，即进程存活但服务能力下降。",
+            "evidence_ids": [
+              "E3"
+            ]
+          },
+          {
+            "statement": "同期 CPU 从 38% 升至 46%，未见计算资源饱和，瓶颈表现为连接数而非 CPU。",
+            "evidence_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "应用连接池配置上限之和超过数据库 max_connections=100，导致连接被占满。",
+            "evidence_ids": [
+              "E1",
+              "E2"
+            ],
+            "verification_needed": "核对各应用（如 order-service、payment-service）连接池 max pool size 配置，计算其总和并与 max_connections=100 对比。"
+          },
+          {
+            "description": "长事务或慢查询长期占用连接（如 idle in transaction 或超长查询），导致连接无法释放。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "查询 pg_stat_activity 中各会话 state 与 query_start，统计 idle in transaction 占比及最长运行查询时长。"
+          },
+          {
+            "description": "连接泄漏或某单一来源应用独占连接，使连接分布严重倾斜。",
+            "evidence_ids": [
+              "E2"
+            ],
+            "verification_needed": "按 usename/application_name/client_addr 分组统计 pg_stat_activity 连接分布，确认是否存在单一来源独占。"
+          },
+          {
+            "description": "大量空闲（idle）连接未被回收，堆积至上限。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "统计 pg_stat_activity 中 state='idle' 的连接数量与占比，并结合连接空闲超时配置确认回收策略。"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "pg_stat_activity 连接按来源应用、客户端 IP、state 的分布统计（识别连接来源与状态占比）",
+          "长事务/慢查询明细：各会话 state、query_start、query 及持续时长",
+          "各应用连接池配置（max pool size、idle timeout、max lifetime 等）及总和",
+          "连接空闲情况：idle 连接数量与占比、空闲超时回收配置",
+          "服务间依赖与调用链证据（若需关联 order-service、payment-service）"
+        ],
+        "recommendations": [
+          "执行 SELECT usename, application_name, client_addr, state, count(*) FROM pg_stat_activity GROUP BY 1,2,3,4 ORDER BY count DESC; 定位连接来源与状态占比。",
+          "执行 SELECT pid, state, now()-query_start AS dur, query FROM pg_stat_activity WHERE state <> 'idle' ORDER BY dur DESC; 排查长事务、慢查询与 idle in transaction。",
+          "核对 order-service、payment-service 等应用的连接池 max pool size 之和是否超出 max_connections=100，并检查连接池回收与超时配置。",
+          "临时缓解：清理明确的空闲/挂起会话（pg_terminate_backend），评估是否引入 PgBouncer 等连接池中间件或调整 max_connections。",
+          "拉取 order-service、payment-service 的指标与日志做关联分析，但需注意相关性不等于因果，须以 pg_stat_activity 来源证据为准。"
+        ]
+      }
+    },
+    {
+      "id": "A09",
+      "question": "postgresql出现too many clients already错误",
+      "expected_service": "postgresql",
+      "actual_service": "postgresql",
+      "tools_called": [
+        "get_metrics",
+        "search_logs",
+        "get_service_status"
+      ],
+      "knowledge_sources": [
+        "database_connection.md",
+        "http_500_error.md",
+        "http_500_error.md"
+      ],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 12005.17,
+      "report": {
+        "confirmed_facts": [
+          {
+            "statement": "PostgreSQL 连接使用量在 30 分钟内持续上升：10:00 为 92/100，10:15 为 98/100，10:30 达到 100/100，触及 max_connections 上限。",
+            "evidence_ids": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "10:30 时刻 PostgreSQL 日志出现 ERROR 级别报错 \"Connection refused: too many clients already\"，与连接数打满的时间点一致。",
+            "evidence_ids": [
+              "E2",
+              "E1"
+            ]
+          },
+          {
+            "statement": "PostgreSQL 服务状态为 degraded，副本数 1，就绪副本 1。",
+            "evidence_ids": [
+              "E3"
+            ]
+          },
+          {
+            "statement": "同期 CPU 使用率由 38% 升至 46%，处于温和水平，未出现 CPU 打满。",
+            "evidence_ids": [
+              "E1"
+            ]
+          }
+        ],
+        "possible_causes": [
+          {
+            "description": "应用未及时释放数据库连接（连接泄漏），导致连接数单向增长直至占满上限。现有数据只能说明连接数持续上升未回落，属于相关现象，不能直接证明泄漏。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "查询 pg_stat_activity，观察 state='idle' 且 idle 时长远超预期的会话数量与来源；结合应用侧连接池监控（活跃/空闲连接数、归还情况）确认是否存在只借不还。"
+          },
+          {
+            "description": "应用连接池配置不合理（maximumPoolSize 过大，或单机池上限×多实例数之和超过 100），导致并发连接堆积。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "获取各应用（含疑似 order-service、payment-service）的连接池配置与实例数，核对“池上限×实例数”是否超过 max_connections=100；并按 client_addr/application_name 统计实际连接分布。"
+          },
+          {
+            "description": "长时间运行的查询或长事务占用连接，导致连接无法释放。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "查询 pg_stat_activity 中 xact_start 较早的会话与 pg_stat_activity.state='active' 的长时间 query，确认是否存在长事务/慢查询；并可结合 pg_locks 排查阻塞。"
+          },
+          {
+            "description": "数据库 max_connections 设置偏小（100），放大了连接需求与上限之间的矛盾。",
+            "evidence_ids": [
+              "E1"
+            ],
+            "verification_needed": "确认 max_connections 的当前配置是否经业务量评估；对比历史连接峰值与业务规模增长趋势。注意该项只是放大因素，不能单独解释连接数持续上升。"
+          }
+        ],
+        "root_cause": null,
+        "missing_evidence": [
+          "pg_stat_activity 按 client_addr / application_name / state 分组的连接分布数据，用于定位连接来源服务",
+          "pg_stat_activity 中 idle 会话的 idle 时长与长事务（xact_start）信息，用于区分连接泄漏与长事务占用",
+          "各应用侧连接池配置（maximumPoolSize、idleTimeout、maxLifetime）及部署实例数",
+          "应用侧连接获取/释放的监控指标或连接池等待/超时日志",
+          "order-service、payment-service 等潜在关联服务的连接数指标与报错时间线（若需判断依赖因果关系）",
+          "连接数增长前的部署、配置变更或流量变化记录（用于关联变更与故障）"
+        ],
+        "recommendations": [
+          "执行 SELECT client_addr, application_name, state, count(*) FROM pg_stat_activity GROUP BY 1,2,3 ORDER BY 4 DESC; 定位连接集中在哪个来源",
+          "执行查询筛选 state<>'active' 或 xact_start IS NOT NULL 的会话，统计 idle 时长与会话年龄，识别疑似泄漏连接与长事务",
+          "核对各应用连接池配置与实例数，验证“池上限×实例数”是否超过 100，并评估是否需要引入 PgBouncer 连接复用",
+          "短期缓解可在评估业务影响后终止异常 idle 会话（pg_terminate_backend）或临时上调 max_connections，但需同步排查连接未释放的根本原因",
+          "在取得调用记录与连接来源证据前，不应将 order-service / payment-service 直接判定为根因；如需关联须先采集其连接指标与日志时间线",
+          "补充变更与容量记录（部署、配置变更、流量峰值），用于区分是配置问题、代码泄漏还是容量不足"
+        ]
+      }
+    },
+    {
+      "id": "A10",
+      "question": "inventory-service为什么异常？",
+      "expected_service": null,
+      "actual_service": null,
+      "tools_called": [],
+      "knowledge_sources": [],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 45.59,
+      "report": null
+    },
+    {
+      "id": "A11",
+      "question": "CPU使用率很高，怎么办？",
+      "expected_service": null,
+      "actual_service": null,
+      "tools_called": [],
+      "knowledge_sources": [],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 20.32,
+      "report": null
+    },
+    {
+      "id": "A12",
+      "question": "订单服务和支付服务都出现异常",
+      "expected_service": null,
+      "actual_service": null,
+      "tools_called": [],
+      "knowledge_sources": [],
+      "checks": {
+        "service_ok": true,
+        "tools_ok": true,
+        "knowledge_ok": true,
+        "report_ok": true,
+        "uncertainty_ok": true
+      },
+      "passed": true,
+      "latency_ms": 11.82,
+      "report": null
+    }
+  ]
+}
